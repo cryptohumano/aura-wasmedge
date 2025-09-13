@@ -1,0 +1,16 @@
+# Archivos obsoletos que ya no existen
+src/wasm/WasmEdgeBridge.ts
+src/polyfills/CryptoPolyfill.ts
+src/config/
+src/monitoring/
+src/polyfills/
+
+# Directorios de build
+node_modules/
+.expo/
+dist/
+build/
+
+# Archivos de configuración
+*.config.js
+*.config.ts

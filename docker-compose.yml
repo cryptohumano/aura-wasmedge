@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  aura-wallet:
+    build: .
+    ports:
+      - "8081:8081"    # Metro bundler
+      - "19000:19000"  # Expo DevTools
+      - "19001:19001"  # Expo DevTools
+      - "19002:19002"  # Expo DevTools
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.expo
+    environment:
+      - EXPO_DEVTOOLS_LISTEN_ADDRESS=0.0.0.0
+      - REACT_NATIVE_PACKAGER_HOSTNAME=0.0.0.0
+    stdin_open: true
+    tty: true
+    command: npm start
+
+  # Servicio para compilar WasmEdge
+  wasmedge-builder:
+    image: ubuntu:22.04
+    volumes:
+      - ./wasmedge-build:/build
+      - ./scripts:/scripts
+    environment:
+      - ANDROID_NDK_VERSION=25.1.8937393
+    command: |
+      bash -c "
+        apt-get update && 
+        apt-get install -y git cmake make gcc g++ python3 curl wget unzip &&
+        cd /build &&
+        git clone https://github.com/WasmEdge/WasmEdge.git &&
+        cd WasmEdge &&
+        mkdir build && cd build &&
+        cmake .. \
+          -DCMAKE_TOOLCHAIN_FILE=/opt/android-ndk/build/cmake/android.toolchain.cmake \
+          -DANDROID_ABI=arm64-v8a \
+          -DANDROID_PLATFORM=android-21 \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DWASMEDGE_BUILD_AOT_RUNTIME=ON \
+          -DWASMEDGE_BUILD_SHARED_LIB=ON &&
+        make -j\$(nproc) &&
+        echo 'WasmEdge compilado exitosamente' &&
+        cp tools/wasmedge/wasmedge /build/ &&
+        cp tools/wasmedge-tensorflow-lite/wasmedge-tensorflow-lite /build/
+      "
